@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPICES Certificate Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f1f5f9;color:#172554}
+header{background:#172554;color:white;padding:28px 15px;text-align:center}
+header h1{font-size:30px;letter-spacing:3px}
+header p{margin-top:8px;color:#dbeafe}
+.container{max-width:1000px;margin:35px auto;padding:20px}
+.generator{background:white;padding:30px;border-radius:15px;box-shadow:0 5px 25px #00000012}
+.generator h2{margin-bottom:20px;text-align:center}
+label{display:block;font-weight:bold;margin-bottom:10px}
+input{width:100%;padding:15px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;margin-bottom:15px}
+button{padding:13px 22px;border:0;border-radius:8px;cursor:pointer;font-size:15px;font-weight:bold;margin:5px}
+button:hover{opacity:.85}
+.generate{background:#172554;color:white;width:100%}
+.png{background:#059669;color:white}.pdf{background:#dc2626;color:white}
+.preview{margin-top:35px;text-align:center}
+canvas{display:block;width:100%;height:auto;margin-top:20px;border:1px solid #ddd;border-radius:8px}
+.download-buttons{margin-top:20px}
+footer{text-align:center;padding:25px;color:#64748b}
+.status{margin-top:12px;color:#059669;font-weight:bold}
+@media(max-width:600px){.generator{padding:15px}header h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header>
+<h1>SPICES</h1>
+<p>Students Professional Improvement Club</p>
+<p>NRI Institute of Technology</p>
+</header>
+<div class="container">
+<div class="generator">
+<h2>Certificate Download Portal</h2>
+<label for="participantName">Enter Your Full Name</label>
+<input type="text" id="participantName" placeholder="Enter your name as you want it printed" maxlength="60" autocomplete="name" oninput="this.value=this.value.toUpperCase()">
+<button class="generate" onclick="generateCertificate()">Generate My Certificate</button>
+<div class="status" id="status"></div>
+<div class="preview">
+<h2>Certificate Preview</h2>
+<canvas id="certificateCanvas"></canvas>
+<div class="download-buttons">
+<button class="png" onclick="downloadPNG()">Download PNG</button>
+<button class="pdf" onclick="downloadPDF()">Download PDF</button>
+</div>
+</div>
+</div>
+</div>
+<footer>© 2026 SPICES | NRI Institute of Technology</footer>
+<script>
+const canvas=document.getElementById("certificateCanvas");
+const ctx=canvas.getContext("2d");
+const template=new Image();
+template.src="certificate-template.png";
+let certificateReady=false;
+let generated=false;
+
+template.onload=function(){
+  canvas.width=template.naturalWidth;
+  canvas.height=template.naturalHeight;
+  ctx.drawImage(template,0,0);
+  certificateReady=true;
+  document.getElementById("status").innerText="Certificate template loaded successfully!";
+};
+template.onerror=function(){
+  document.getElementById("status").innerText="Error: Certificate image not found. Check the filename.";
+};
+
+function generateCertificate(){
+  const name=document.getElementById("participantName").value.trim().toUpperCase();
+  if(!name){alert("Please enter your full name.");return;}
+  if(!certificateReady){alert("Please wait for the certificate to load.");return;}
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(template,0,0);
+
+  // Recipient name position calibrated for the supplied 1493 x 1053 certificate.
+  const centerX=855;
+  const nameY=535;
+  let fontSize=34;
+  const maxWidth=950;
+  ctx.textAlign="center";
+  ctx.textBaseline="alphabetic";
+  ctx.fillStyle="#111111";
+  do{
+    ctx.font=`bold ${fontSize}px Georgia`;
+    if(ctx.measureText(name).width<=maxWidth) break;
+    fontSize--;
+  }while(fontSize>=16);
+  ctx.font=`bold ${fontSize}px Georgia`;
+  ctx.fillText(name,centerX,nameY);
+  generated=true;
+  document.getElementById("status").innerText="Your certificate is ready!";
+}
+function prepareDownload(){
+  if(!document.getElementById("participantName").value.trim()){alert("Please enter your name.");return false;}
+  if(!certificateReady){alert("Certificate is still loading.");return false;}
+  generateCertificate();
+  return generated;
+}
+function safeFilename(name){return name.replace(/[^a-z0-9]/gi,"_")||"Participant";}
+function downloadPNG(){
+  if(!prepareDownload())return;
+  canvas.toBlob(function(blob){
+    if(!blob){alert("Unable to generate PNG.");return;}
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download=safeFilename(document.getElementById("participantName").value.trim())+"_SPICES_Certificate.png";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  },"image/png");
+}
+function downloadPDF(){
+  if(!prepareDownload())return;
+  if(!window.jspdf){alert("PDF library could not load. Check your internet connection and try again.");return;}
+  const {jsPDF}=window.jspdf;
+  const width=297;
+  const height=width*canvas.height/canvas.width;
+  const pdf=new jsPDF({orientation:"landscape",unit:"mm",format:[width,height]});
+  pdf.addImage(canvas.toDataURL("image/png"),"PNG",0,0,width,height);
+  pdf.save(safeFilename(document.getElementById("participantName").value.trim())+"_SPICES_Certificate.pdf");
+}
+</script>
+</body>
+</html>
